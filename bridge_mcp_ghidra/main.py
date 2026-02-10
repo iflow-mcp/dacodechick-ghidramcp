@@ -1,8 +1,9 @@
 import argparse
 import logging
-from mcp import FastMCP
+from mcp.server.fastmcp import FastMCP
 from .client import GhidraHTTPClient
 from .context import DEFAULT_GHIDRA_SERVER
+from .tools import register_all_tools
 
 def main():
 	parser = argparse.ArgumentParser(description="MCP server for Ghidra")
@@ -21,8 +22,9 @@ def main():
 	if args.ghidra_server:
 		ghidra_server_url = args.ghidra_server
 
-	client = GhidraHTTPClient(ghidra_server_url)
+	client = GhidraHTTPClient(ghidra_server_url, 30)
 	mcp = FastMCP(ghidra_server_url)
+	register_all_tools(mcp)
 	
 	if args.transport == "sse":
 		try:

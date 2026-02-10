@@ -59,13 +59,13 @@ class GhidraHTTPClient:
 	T = TypeVar('T')
 	
 	def __init__(self, server_url: str, timeout: int):
-		self.adapter = HTTPAdapter(max_retries=self.retry_strategy, pool_connections=20, pool_maxsize=20)
 		self.logger = logging.getLogger('GhidraHTTPClient')
 		self.retry_strategy = Retry(
 			total=MAX_RETRIES,
 			backoff_factor=RETRY_BACKOFF_FACTOR,
 			status_forcelist=[429, 500, 502, 503, 504],
 		)
+		self.adapter = HTTPAdapter(max_retries=self.retry_strategy, pool_connections=20, pool_maxsize=20)
 		self.server_url = server_url
 		self.session = requests.Session()
 		self.timeout = timeout
@@ -77,7 +77,8 @@ class GhidraHTTPClient:
 			format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 		)
 
-	def cached_request(self, cache_duration: int = 300) -> Callable[[Callable[..., T]], Callable[..., T]]:
+	@staticmethod
+	def cached_request(cache_duration: int = 300) -> Callable[[Callable[..., T]], Callable[..., T]]:
 		"""
 		Decorator to cache HTTP requests for specified duration.
 
@@ -87,15 +88,15 @@ class GhidraHTTPClient:
 		Returns:
 			Decorated function with caching capability
 		"""
-		def decorator(self, func: Callable[..., GhidraHTTPClient.T]) -> Callable[..., GhidraHTTPClient.T]:
-			cache: dict[str, tuple[GhidraHTTPClient.T, float]] = {}
+		def decorator(func: Callable[..., 'GhidraHTTPClient.T']) -> Callable[..., 'GhidraHTTPClient.T']:
+			cache: dict[str, tuple['GhidraHTTPClient.T', float]] = {}
 			
 			@wraps(func)
-			def wrapper(*args: Any, **kwargs: Any) -> GhidraHTTPClient.T:
+			def wrapper(self, *args: Any, **kwargs: Any) -> 'GhidraHTTPClient.T':
 				if not ENABLE_CACHING:
-					return func(*args, **kwargs)
+					return func(self, *args, **kwargs)
 					
-				key = cache_key(*args, **kwargs)
+				key = cache_key(self, func.__name__, args, kwargs)
 				now = time.time()
 				
 				# Check cache

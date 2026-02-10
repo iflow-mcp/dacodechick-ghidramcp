@@ -22,3 +22,30 @@ def register_string_tools(mcp: FastMCP):
 		if filter:
 			params["filter"] = filter
 		return ghidra_context.http_client.safe_get("strings", params)
+
+def inspect_memory_content(address: str, length: int = 64, detect_strings: bool = True) -> str:
+    """
+    Inspect memory content at a given address.
+
+    This is a placeholder implementation for compatibility.
+    The actual implementation should call the Ghidra server.
+
+    Args:
+        address: Hex address to inspect
+        length: Number of bytes to inspect (default: 64)
+        detect_strings: Whether to detect strings in the memory (default: True)
+
+    Returns:
+        JSON string with inspection results
+    """
+    import json
+    result = {
+        "address": address,
+        "length": length,
+        "content": "",
+        "is_string": False,
+        "printable_ratio": 0.0,
+        "suggested_type": None,
+        "recommendation": "Ghidra server connection required for actual inspection"
+    }
+    return json.dumps(result)
